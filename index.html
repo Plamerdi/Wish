@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WishQR — Surprises numériques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>/* Variables : fond blanc cassé, texte noir, bordures gris clair, une seule touche dorée. */
+:root{color-scheme:light;--bg:#fbfaf8;--tx:#161616;--bd:#e3e0da;--gd:#a8895b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,sans-serif}
+h1,h2,h3,.logo{font-family:Georgia,serif;font-weight:400;line-height:1.2}
+:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+/* En-tête collant, avec ombre au scroll. */
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.2rem;background:var(--bg);transition:box-shadow .3s}
+header.sh{box-shadow:0 2px 14px #0001}
+.logo{font-size:1.5rem;color:var(--tx);text-decoration:none}.logo b{color:var(--gd)}
+nav{display:flex;gap:.6rem;flex-wrap:wrap}nav a{color:var(--tx);text-decoration:none;padding:.5rem .6rem}
+body.bare header,body.bare footer{display:none}
+.wrap{max-width:960px;margin:auto;padding:2rem 1.2rem}.center{text-align:center}
+/* Boutons pilule (noirs, ou transparents avec contour en variante .o). */
+.btn{display:inline-block;min-height:44px;padding:.65rem 1.4rem;border-radius:99px;border:1px solid var(--tx);background:var(--tx);color:#fff;font:inherit;cursor:pointer;text-decoration:none;margin:.2rem}
+.btn.o{background:transparent;color:var(--tx)}.btn.sm{min-height:36px;padding:.3rem .9rem}
+/* Champs de formulaire : texte noir pour rester lisible même en mode sombre. */
+input,select,textarea{color:#161616;caret-color:#161616;width:100%;min-height:44px;padding:.6rem .8rem;border:1px solid var(--bd);border-radius:10px;font:inherit;background:#fff}
+label{display:block;margin:.8rem 0 .2rem;font-size:.9rem}
+/* Cartes qui se soulèvent au survol. */
+.card{border:1px solid var(--bd);border-radius:14px;padding:1.2rem;background:#fff;transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px #0001}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.sel{cursor:pointer;text-align:center}.sel.on{border-color:var(--gd);box-shadow:0 0 0 2px var(--gd)}
+/* Accueil : hero, titre révélé mot par mot, filet doré, apparition au scroll. */
+.hero{display:grid;gap:2rem;align-items:center;padding:3rem 1.2rem;max-width:1000px;margin:auto}
+@media(min-width:800px){.hero{grid-template-columns:1.2fr 1fr}}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem)}.hero h1 span{display:inline-block;opacity:0;transform:translateY(12px);animation:up .6s forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.rule{height:2px;width:0;background:var(--gd);transition:width 1s}.rv.in .rule,.rule.in{width:60px}
+.rv{opacity:0;transform:translateY(20px);transition:.7s}.rv.in{opacity:1;transform:none}
+/* Téléphone dessiné en CSS avec ligne de scan dorée. */
+.phone{width:200px;height:380px;margin:auto;border:8px solid var(--tx);border-radius:32px;background:#fff;position:relative;overflow:hidden;animation:fl 5s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-10px)}}
+.phone .qr{position:absolute;inset:60px 40px auto;height:120px;background:repeating-conic-gradient(var(--tx) 0 25%,#fff 0 50%) 0 0/24px 24px}
+.phone .scan{position:absolute;left:30px;right:30px;height:2px;background:var(--gd);top:60px;animation:sc 3s ease-in-out infinite}
+@keyframes sc{50%{top:190px}}
+/* Bandeau défilant des occasions (en pause au survol). */
+.marq{overflow:hidden;border-block:1px solid var(--bd);padding:.8rem 0;white-space:nowrap}
+.marq div{display:inline-block;animation:mq 25s linear infinite}.marq:hover div{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}.marq span{margin:0 1.5rem;color:var(--gd)}
+/* Barre de progression, notifications, tableaux et onglets. */
+.bar{height:6px;background:var(--bd);border-radius:9px}.bar i{display:block;height:100%;background:var(--gd);border-radius:9px}
+.toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;padding:.8rem 1.2rem;border-radius:10px;z-index:99}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid var(--bd);padding:.4rem;text-align:left}
+.tabs{display:flex;gap:.3rem;flex-wrap:wrap}.thumb{width:70px;height:70px;object-fit:cover;border-radius:6px;margin:.2rem}
+/* Page de surprise */
+/* Page de surprise : fond selon le thème (7 thèmes qui ne changent que le fond et la teinte). */
+.stage{min-height:100vh;padding:1rem;overflow:hidden;position:relative;background:var(--b1);--tint:var(--t1)}
+.th-Elegant{--b1:#f1eee8;--t1:#a8895b}.th-Romantic{--b1:#f9e4e8;--t1:#c2556b}.th-Birthday{--b1:#fff2d8;--t1:#e08a1e}.th-Celebration{--b1:#e6eefb;--t1:#3a6fd0}.th-Luxury{--b1:#1d1b18;--t1:#d4b26a}.th-Minimal{--b1:#fff;--t1:#555}.th-Colorful{--b1:linear-gradient(135deg,#ffe3ec,#e3f0ff,#e6ffe9);--t1:#8a4fd0}
+.th-Luxury .meta{color:#eee}
+.ctrl{position:fixed;top:.6rem;right:.6rem;display:flex;gap:.3rem;z-index:30;align-items:center}.ctrl .btn{margin:0}
+/* Feuille à lignes avec marge rouge, scotch et légère inclinaison. */
+.paper{max-width:520px;margin:3rem auto;background:#fffef8 repeating-linear-gradient(transparent 0 31px,#cfe0ee 31px 32px);padding:1.5rem 1.5rem 1.5rem 3.5rem;border-left:2px solid #e07a7a;box-shadow:0 12px 30px #0003;position:relative;transform:translateY(-120vh) rotate(-3deg);transition:transform 1.2s cubic-bezier(.2,.8,.3,1);font:1.5rem/32px Caveat,cursive;color:#222;min-height:240px}
+.paper.in{transform:rotate(-1.2deg)}.paper:before{content:"";position:absolute;top:-12px;left:42%;width:90px;height:26px;background:#e9dfa88f;transform:rotate(3deg)}
+.meta{opacity:0;transition:opacity 1s;margin-bottom:1rem;color:var(--tint)}.meta.show,.sign.show{opacity:1}
+.sign{opacity:0;transition:opacity 1s;text-align:right;color:var(--tint)}
+.pen{display:inline-block;transform:rotate(-30deg)}
+/* Polaroïds qui tombent un à un, et confettis. */
+.pol{background:#fff;padding:8px 8px 26px;width:150px;box-shadow:0 6px 16px #0004;position:relative;opacity:0;transform:translateY(-100vh) rotate(0);transition:transform .8s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.pol.drop{opacity:1;transform:rotate(var(--r))}.pol img{width:100%;height:130px;object-fit:cover;display:block}
+.pols{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin:1.5rem 0}
+.cf{position:fixed;top:-10px;width:8px;height:12px;animation:cf 3s linear forwards;z-index:25}
+@keyframes cf{to{transform:translateY(105vh) rotate(720deg);opacity:.6}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hero h1 span,.rv{opacity:1;transform:none}}
+/* Tableau des tarifs. */
+.plans{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.plan{position:relative;display:flex;flex-direction:column}.plan.feat{border-color:var(--gd);box-shadow:0 0 0 1px var(--gd)}.plan h3{margin:0}.price{font:2.4rem Georgia,serif;margin:.4rem 0 0}.plan ul{padding-left:1.1rem;flex:1}.plan .btn{text-align:center}.tag{position:absolute;top:-11px;right:14px;background:var(--gd);color:#fff;font-size:.75rem;padding:.1rem .7rem;border-radius:99px}
+button{color:var(--tx);font:inherit}.card{color:var(--tx)}.btn{color:#fff}.btn.o{color:var(--tx)}.ev{white-space:nowrap}.sel{display:flex;justify-content:center;align-items:center;gap:.4rem;width:100%}
+.th-Luxury .ctrl .btn.o{color:#eee;border-color:#eee}#ft{text-align:center;padding:1.5rem;font-size:.85rem}
+/* Photo de la personne célébrée, affichée derrière la page d'écriture. */
+.bgp{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity 2s}.bgp.in{opacity:1}.bgp img{width:100%;height:100%;object-fit:cover;display:block}.bgp:after{content:"";position:absolute;inset:0;background:linear-gradient(#0003,#0007)}.paper,.pols{position:relative;z-index:1}
+</style></head>
+<body>
+<!-- En-tête et menu (rempli par js/router.js) -->
+<header id="hd"><a class="logo" href="#home">Wish<b>QR</b></a><nav id="nav"></nav></header>
+<!-- Contenu : chaque page est dessinée ici par le JavaScript -->
+<main id="app"></main>
+<!-- Pied de page -->
+<footer id="ft"></footer>
+<!-- Librairie qrcodejs pour générer le QR Code, puis scripts du site dans l'ordre -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>// WishQR : démo locale (localStorage). Une vraie mise en production demandera un backend.
+// DÉMO LOCALE : tout (utilisateurs, paiements, surprises) est simulé avec localStorage.
+// Une vraie mise en production demandera un backend (authentification, base de données, vérification des paiements).
+// Stockage : petite couche au-dessus de localStorage (tout est préfixé « wq_ »). Affiche un message si le stockage est plein.
+const DB={get(k,d){try{const v=localStorage.getItem('wq_'+k);return v?JSON.parse(v):d}catch(e){return d}},
+set(k,v){try{localStorage.setItem('wq_'+k,JSON.stringify(v));return true}catch(e){toast('Stockage plein : supprimez des surprises ou ajoutez moins de photos.');return false}}};
+// Création d'éléments sans innerHTML : le texte saisi passe toujours par append() (texte brut)
+// Crée un élément HTML : $('div',{class:'x',on:{click:fn}},enfants). Le texte passe par append() : jamais d'innerHTML avec des données saisies.
+const $=(t,a,...c)=>{const e=document.createElement(t);for(const k in a||{}){if(k==='on')for(const x in a.on)e.addEventListener(x,a.on[x]);else if(k==='class')e.className=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!=null)e.append(x)});return e};
+const mount=(...n)=>{document.getElementById('app').replaceChildren(...n.flat());window.scrollTo(0,0)};
+const go=h=>{location.hash=h};
+function toast(m){const t=$('div',{class:'toast',role:'alert'},m);document.body.append(t);setTimeout(()=>t.remove(),3500)}
+// Réglages du site (prix, taux, numéros, textes). Les valeurs enregistrées par l'admin remplacent ces valeurs par défaut.
+const settings=()=>({days:30,site:{title:"Créez une surprise qu'on n'oubliera jamais.",sub:'Transformez vos vœux en une expérience unique grâce à WishQR.',about:"WishQR est une plateforme de surprises numériques personnalisées. Un message de vœux mérite mieux qu'un SMS vite envoyé.",email:'contact@wishqr.example',accent:'#a8895b'},single:5,agency:20,rate:2800,nums:{'M-Pesa':'0816490530','Airtel Money':'0978790064','Africell Money':'0900249156'},...DB.get('settings',{})});
+// Un utilisateur peut créer une surprise s'il a un abonnement Agence actif ou au moins un crédit Particulier.
+const canCreate=u=>u&&(active(u)||(u.credits||0)>0);
+// Convertit un montant en dollars en francs congolais avec le taux défini par l'admin.
+const cdf=n=>Math.round(n*settings().rate).toLocaleString('fr-FR')+' FC';
+// Listes de référence : événements, thèmes visuels et opérateurs mobile money.
+const EVENTS=['Anniversaire','Mariage','Graduation','Amour','Félicitations','Naissance','Remerciement','Autre'];
+const EMO={Anniversaire:'🎂',Mariage:'💍',Graduation:'🎓',Amour:'❤️',Félicitations:'🎉',Naissance:'👶',Remerciement:'🙏',Autre:'✨'};
+const THEMES=['Elegant','Romantic','Birthday','Celebration','Luxury','Minimal','Colorful'];
+const OPS=['M-Pesa','Airtel Money','Africell Money'];
+// Empreinte simple du mot de passe (démo seulement : une vraie version doit hasher côté serveur).
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return String(h)};
+// Utilisateur connecté (son numéro est gardé dans « me »).
+const me=()=>{const p=DB.get('me');return DB.get('users',[]).find(u=>u.phone===p)};
+// Abonnement Agence actif = date de fin dans le futur.
+const active=u=>u&&u.exp>Date.now();
+const fmt=t=>new Date(t).toLocaleDateString('fr-FR');
+// Code unique WQR-XXXXXXXX, sans caractères ambigus (pas de 0/O, 1/I/L).
+function newCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',all=DB.get('surprises',[]);let c;do{c='WQR-'+[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%A.length]).join('')}while(all.some(s=>s.code===c));return c}
+const urlOf=c=>location.href.split('#')[0]+'#s-'+c;
+
+/* ===== Audio : Web Audio API uniquement, un seul AudioContext ===== */
+// Audio : tout est généré avec la Web Audio API, avec un seul AudioContext partagé. Aucun fichier audio n'est nécessaire.
+let AC,master,mg,fxOn=true,muted=false,musicVol=.8;
+// Style musical de chaque événement : r = note de base (Hz), sc = notes de la mélodie, bpm = tempo, t = timbre, d = durée des notes, v = volume, b = basse, w = temps par mesure.
+const STY={
+Mariage:{r:196,sc:[0,4,7,12,7,4],bpm:66,t:'sine',d:1.6,v:.1,b:1,w:3},
+Anniversaire:{r:262,sc:[0,4,7,12,7,12,9,7],bpm:150,t:'triangle',d:.4,v:.1,b:1,w:4},
+Graduation:{r:196,sc:[0,0,7,7,12,7,4,0],bpm:84,t:'triangle',d:.9,v:.11,b:1,w:4},
+Amour:{r:220,sc:[0,3,7,12,10,7,3,0],bpm:60,t:'sine',d:1.8,v:.1,b:1,w:4},
+Félicitations:{r:294,sc:[0,4,7,4,12,9,7,4],bpm:160,t:'triangle',d:.35,v:.1,b:1,w:4},
+Naissance:{r:523,sc:[0,4,7,4,0,7,4,2],bpm:72,t:'sine',d:.5,v:.07,b:0,w:3},
+Remerciement:{r:233,sc:[0,4,7,9,7,4],bpm:64,t:'sine',d:1.4,v:.09,b:1,w:4},
+Autre:{r:247,sc:[0,2,4,7,4,2],bpm:72,t:'sine',d:1,v:.08,b:1,w:4}};
+// Crée le contexte audio au premier appel (après un clic) et le réveille s'il est suspendu.
+function ctx(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination)}if(AC.state==='suspended')AC.resume();return AC}
+// Fréquence d'une note : n demi-tons au-dessus de la note de base du style.
+const fr=(s,n)=>s.r*Math.pow(2,n/12);
+// Joue une note : oscillateur + enveloppe de volume (attaque rapide, décroissance douce).
+function note(f,t,d,type,v,out){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)}
+// Bruit filtré, utilisé pour le glissement du papier, le tick du stylo et les pops de confettis.
+function noise(t,d,freq,v){const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;const g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+// key : 'none' ou nom de style ; une seule passe (pas de boucle)
+// Musique perso : lecteur audio actuel et jeton qui évite de lancer deux musiques en même temps.
+let cel=null,mtok=0;
+// Ma musique : fichiers audio de l'administrateur, stockés dans IndexedDB (priorité : événement > tous les événements > musique générée)
+// Mini couche IndexedDB pour stocker les fichiers audio de l'administrateur (trop lourds pour localStorage).
+const IDB={open:()=>new Promise((ok,ko)=>{const r=indexedDB.open('wq',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}),
+async put(k,v){const d=await this.open();return new Promise((ok,ko)=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)})},
+async get(k){const d=await this.open();return new Promise((ok,ko)=>{const r=d.transaction('a').objectStore('a').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})},
+async del(k){const d=await this.open();return new Promise((ok,ko)=>{const t=d.transaction('a','readwrite');t.objectStore('a').delete(k);t.oncomplete=ok;t.onerror=()=>ko(t.error)})}};
+// Lance la musique : fichier de l'événement, sinon fichier « tous les événements », sinon musique générée (une seule passe, sans boucle).
+async function playMusic(key){stopMusic();const tk=++mtok;if(key==='none')return;ctx();
+let blob=null;try{blob=(await IDB.get('music-'+key))||(await IDB.get('music-all'))}catch(e){}
+if(tk!==mtok)return;
+mg=AC.createGain();mg.gain.value=musicVol;mg.connect(master);
+if(blob){cel=new Audio(URL.createObjectURL(blob));AC.createMediaElementSource(cel).connect(mg);cel.play().catch(()=>toast('Lecture impossible : format audio non pris en charge.'));return}
+const s=sty(key),b=60/s.bpm,t=AC.currentTime+.1;
+for(let i=0;i<s.sc.length*4;i++){const f=fr(s,s.sc[i%s.sc.length]);note(f,t+i*b,s.d*b,s.t,s.v,mg);if(s.b&&i%s.w===0)note(f/2,t+i*b,b*s.w*.9,'sine',s.v*.9,mg)}}
+// Arrête la musique en cours, qu'elle soit générée ou importée.
+function stopMusic(){mtok++;if(cel){cel.pause();URL.revokeObjectURL(cel.src);cel=null}if(mg){mg.disconnect();mg=null}}
+// Effets sonores accordés au style : open, slide, tick, sig, thud, end.
+function fx(k,key){if(!fxOn||!AC)return;const s=sty(key),t=AC.currentTime;
+if(k==='open'){[0,4,7,12].forEach((n,i)=>note(fr(s,n+12),t+i*.12,.8,s.t,.08,master));for(let i=0;i<5;i++)noise(t+.5+i*.09,.05,3000,.12)}
+if(k==='slide')noise(t,.9,800,.15);
+if(k==='tick')noise(t,.03,2500,.07);
+if(k==='sig'){note(fr(s,7),t,.6,s.t,.08,master);note(fr(s,12),t+.25,.8,s.t,.08,master)}
+if(k==='thud')note(90,t,.18,'sine',.2,master);
+if(k==='end')[0,4,7,12].forEach(n=>note(fr(s,n),t,1.8,s.t,.06,master))}
+// Style effectif : style de l'événement sauf choix manuel
+// Style utilisé pour une surprise : celui de l'événement, sauf si l'utilisateur a choisi un style manuel.
+const styleOf=s=>(s.music==='auto'||s.music==='none')?s.ev:s.music;
+
+// Style final = style par défaut + réglages modifiés par l'admin (onglet Musique).
+const sty=k=>({...(STY[k]||STY.Autre),...(DB.get('music',{})[k]||{})});
+// Icônes en trait fin (chemins SVG), à la place des emojis.
+const IC={Anniversaire:'M4 20h16M5 20v-6h14v6M5 14c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 2 2M12 12V8M12 5v.01',Mariage:'M4 14a5 5 0 1 0 10 0a5 5 0 1 0-10 0M10 14a5 5 0 1 0 10 0a5 5 0 1 0-10 0M12 3l2 3-2 2-2-2z',Graduation:'M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M22 9v6',Amour:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',Félicitations:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3M12 13v4M8 20h8M10 17h4',Naissance:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M9 10v.01M15 10v.01M9 15c1 1.2 5 1.2 6 0',Remerciement:'M4 11h16v9H4zM3 8h18v3H3zM12 8v12M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0',Autre:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',play:'M7 5l12 7-12 7z',pause:'M7 5h3v14H7zM14 5h3v14h-3z',vol:'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6',mute:'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6',pen:'M4 20l1-4L17 4l3 3L8 19z'};
+// Construit une icône SVG à partir de son nom.
+function icon(n,s=20){const NS='http://www.w3.org/2000/svg',v=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');[['viewBox','0 0 24 24'],['width',s],['height',s],['fill','none'],['stroke','currentColor'],['stroke-width','1.6'],['stroke-linecap','round'],['stroke-linejoin','round'],['aria-hidden','true']].forEach(([k,x])=>v.setAttribute(k,x));v.style.verticalAlign='-4px';p.setAttribute('d',IC[n]||IC.Autre);v.append(p);return v}
+// Étiquette d'un événement : icône + nom.
+const evl=(e,t)=>$('span',{class:'ev'},icon(e),' ',t||e);
+
+// Page de surprise : confettis en continu, photo de fond, papier qui glisse, texte écrit lettre par lettre, polaroïds.
+let partyT=null;
+// Lance une rafale de n confettis de tailles et de couleurs variées, supprimés après leur chute.
+function confetti(n=40){const C=['#a8895b','#e07a7a','#7aa7e0','#e0c94a','#8fd09a','#c78be0'];for(let i=0;i<n;i++){const e=$('i',{class:'cf'}),w=6+Math.random()*6;e.style.left=Math.random()*100+'%';e.style.width=w+'px';e.style.height=(w*1.4)+'px';e.style.background=C[i%6];if(i%3===0)e.style.borderRadius='50%';e.style.animationDuration=(2.5+Math.random()*2)+'s';e.style.animationDelay=Math.random()*.8+'s';document.body.append(e);setTimeout(()=>e.remove(),6000)}}
+// Fête continue : de petites rafales de confettis tant que la page de surprise reste ouverte
+// Fête continue : de petites rafales toutes les 0,9 s tant que la page est ouverte.
+function startParty(){stopParty();partyT=setInterval(()=>confetti(7),900)}
+// Arrête la fête (appelé quand on quitte la page).
+function stopParty(){clearInterval(partyT);partyT=null}
+// Affiche la surprise du code donné et gère toute l'animation.
+function viewSurprise(code){
+document.body.classList.add('bare');
+const all=DB.get('surprises',[]),s=all.find(x=>x.code===code);
+if(!s){document.body.classList.remove('bare');return mount($('section',{class:'wrap center'},$('h1',null,'Surprise introuvable'),$('a',{href:'#home',class:'btn'},'Accueil')))}
+// Respect de prefers-reduced-motion : tout s'affiche directement, sans animation.
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let skip=reduce,silent=false;const key=styleOf(s);
+const stage=$('div',{class:'stage th-'+(THEMES.includes(s.theme)?s.theme:'Elegant')});
+const open=$('button',{class:'btn',on:{click:start}},'Ouvrir ma surprise');
+const wait=$('div',{class:'center',style:'padding-top:30vh'},$('h1',{class:'meta show'},'Une surprise vous attend…'),open);
+stage.append(wait);mount(stage);
+// Pause entre deux étapes de l'animation (aucune attente si on a passé l'animation).
+const sleep=ms=>new Promise(r=>setTimeout(r,skip?0:ms));
+// Déclenché par « Ouvrir ma surprise » : l'audio ne démarre qu'après ce clic.
+async function start(){
+ctx();wait.remove();s.views=(s.views||0)+1;DB.set('surprises',all);
+if(s.portrait){const bg=$('div',{class:'bgp'},$('img',{src:s.portrait,alt:'Photo de '+s.to}));stage.prepend(bg);requestAnimationFrame(()=>bg.classList.add('in'))}
+if(!reduce){confetti(40);startParty();fx('open',key)}
+if(s.music!=='none')playMusic(key);
+// contrôles
+const pp=$('button',{class:'btn o sm','aria-label':'Lecture / pause',on:{click:()=>{if(AC.state==='running'){AC.suspend();cel&&cel.pause();pp.replaceChildren(icon('play'))}else{AC.resume();cel&&cel.play();pp.replaceChildren(icon('pause'))}}}},icon('pause'));
+const vol=$('input',{type:'range',min:0,max:1,step:.1,value:musicVol,'aria-label':'Volume',style:'width:80px;min-height:30px',on:{input:e=>{musicVol=+e.target.value;if(mg)mg.gain.value=musicVol}}});
+const mu=$('button',{class:'btn o sm','aria-label':'Couper les effets',on:{click:()=>{fxOn=!fxOn;mu.replaceChildren(icon(fxOn?'vol':'mute'))}}},icon(fxOn?'vol':'mute'));
+const sk=$('button',{class:'btn sm',on:{click:()=>{skip=true;silent=true;fxOn=false;mu.replaceChildren(icon('mute'));sk.remove()}}},"Passer l'animation");
+const ctrl=$('div',{class:'ctrl'},s.music!=='none'?[pp,vol]:[],mu,sk);stage.append(ctrl);
+const meta=$('div',{class:'meta'},$('div',null,evl(s.ev)),$('strong',null,'Pour '+s.to),$('div',null,fmt(s.date||s.ts)));
+const out=$('span'),pen=$('span',{class:'pen'},icon('pen'));
+const sign=$('div',{class:'sign'},'— '+s.from);
+const paper=$('div',{class:'paper'},meta,out,pen,sign);
+const pols=$('div',{class:'pols'});stage.append(paper,pols);
+if(!reduce)fx('slide',key);paper.classList.add('in');await sleep(1300);
+meta.classList.add('show');await sleep(1300);
+// Écriture lettre par lettre : tick du stylo un caractère sur deux, pauses plus longues aux ponctuations, défilement automatique.
+let n=0;
+for(const ch of s.msg){
+if(skip){out.textContent=s.msg;break}
+out.append(ch);n++;
+if(ch!==' '&&n%2===0&&!silent)fx('tick',key);
+paper.scrollIntoView({block:'end',behavior:'smooth'});
+await sleep(/[.!?]/.test(ch)?450:/[,;:]/.test(ch)?220:45);
+}
+pen.remove();sign.classList.add('show');if(!silent)fx('sig',key);await sleep(900);
+// Les photos tombent une à une comme des polaroïds, chacune avec une inclinaison différente.
+for(const p of s.photos){
+const pol=$('div',{class:'pol'},$('img',{src:p,alt:'Photo souvenir'}));pol.style.setProperty('--r',(Math.random()*12-6)+'deg');pols.append(pol);
+await sleep(60);pol.classList.add('drop');if(!silent)fx('thud',key);await sleep(900);
+}
+if(!silent)fx('end',key);
+}}
+
+// Vues publiques et utilisateur : accueil, connexion, paiement, création, succès, tableau de bord.
+// Événement présélectionné quand on clique sur une carte « Occasions » de l'accueil.
+let preEv='';
+// Section de page d'accueil : titre, filet doré et contenu (apparition au scroll).
+const sec=(title,...c)=>$('section',{class:'wrap rv'},$('h2',null,title),$('div',{class:'rule'}),$('div',{style:'margin-top:1rem'},c));
+// Page d'accueil publique : hero, bandeau, présentation, étapes, occasions, tarifs, contact.
+function viewHome(){
+const st=settings(),h1=$('h1',null,...(st.site.title).split(' ').map((w,i)=>{const s=$('span',null,w+' ');s.style.animationDelay=i*.12+'s';return s}));
+const hero=$('section',{class:'hero'},$('div',null,h1,$('p',null,st.site.sub),
+$('a',{class:'btn',href:'#create'},'Créer ma surprise'),$('a',{class:'btn o',href:'#about'},'Découvrir WishQR')),
+$('div',{class:'phone','aria-hidden':'true'},$('div',{class:'qr'}),$('div',{class:'scan'})));
+const m=EVENTS.map(e=>evl(e));
+const marq=$('div',{class:'marq','aria-hidden':'true'},$('div',null,m,m.map(x=>x.cloneNode(true))));
+const about=$('div',{id:'about'},sec('Qui sommes-nous',$('p',null,st.site.about)),
+sec('Ce que nous faisons',$('div',{class:'grid'},[['Page sur mesure','Message, photos, thème et musique.'],['QR Code unique','Un code et un lien pour chaque surprise.'],['Tous les moments','Anniversaire, mariage, amour…'],['Simple','Tout se fait depuis le téléphone.']].map(([a,b])=>$('div',{class:'card'},$('h3',null,a),$('p',null,b))))),
+sec('Comment ça marche',$('ol',null,['Choisissez un événement','Écrivez votre message et ajoutez des photos','Choisissez thème et musique','Générez votre QR Code','Le destinataire scanne et découvre']. map(x=>$('li',null,x))),
+$('div',null,$('strong',null,'Démo : '),'ouvrez une surprise exemple après en avoir créé une depuis votre espace.')));
+const occ=sec('Occasions',$('div',{class:'grid'},EVENTS.map(e=>$('button',{class:'card sel',on:{click:()=>{preEv=e;go('create')}}},evl(e)))));
+const tar=sec('Tarifs',plansView(),$('p',{class:'center'},'Paiement par '+OPS.join(', ')+' · montants en francs congolais au taux du jour.'));
+const ct=sec('Pourquoi WishQR · Contact',$('p',null,'Émotion, simplicité, aucun fichier à envoyer. Écrivez-nous : '+st.site.email));
+mount(hero,marq,about,occ,tar,ct);reveal();
+}
+// Fait apparaître les sections au scroll avec IntersectionObserver.
+function reveal(){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.rv').forEach(x=>io.observe(x))}
+// Champ de formulaire avec son label (accessibilité) ; set() reçoit la valeur saisie.
+function field(l,type,v,set,extra){const i=$('input',{type,id:'f'+l,value:v||'',...extra,on:{input:e=>set(e.target.value)}});return $('div',null,$('label',{for:'f'+l},l),i)}
+// Connexion et inscription. La connexion accepte aussi l'identifiant administrateur.
+function viewAuth(reg){
+let ph='',pw='';
+const err=$('p',{role:'alert',style:'color:#b00020'});
+mount($('section',{class:'wrap'},$('h1',null,reg?'Inscription':'Connexion'),field(reg?'Téléphone':'Téléphone ou identifiant',reg?'tel':'text','',v=>ph=v.trim(),{autocomplete:'username'}),field('Mot de passe','password','',v=>pw=v,{autocomplete:reg?'new-password':'current-password'}),err,
+$('button',{class:'btn',on:{click:()=>{
+if(!reg){const A=adminCreds();if(ph===A.user&&hash(pw)===A.pw){DB.set('adm',1);return go('admin')}}
+if(!/^\+?\d{8,15}$/.test(ph.replace(/\s/g,'')))return err.textContent='Identifiants incorrects ou numéro invalide.';
+ph=ph.replace(/\s/g,'');if(pw.length<6)return err.textContent='Mot de passe : 6 caractères minimum.';
+const us=DB.get('users',[]);
+if(reg){if(us.some(u=>u.phone===ph))return err.textContent='Ce numéro est déjà inscrit.';us.push({phone:ph,pw:hash(pw),exp:0,ts:Date.now()});if(!DB.set('users',us))return}
+else if(!us.some(u=>u.phone===ph&&u.pw===hash(pw)))return err.textContent='Identifiants incorrects.';
+DB.set('me',ph);go('dashboard')}}},reg?'Créer mon compte':'Se connecter'),
+$('p',null,reg?$('a',{href:'#login'},'J\'ai déjà un compte'):$('a',{href:'#register'},'Créer un compte'))));
+}
+// Tableau des deux formules : Particulier (1 surprise) et Agence (abonnement d'un mois).
+function plansView(pick){const st=settings();
+const P=[['single','Particulier','Une surprise','Idéal pour offrir un moment unique.',st.single,['1 surprise personnalisée','Message, photos, thème et musique','Code, lien et QR Code']],
+['agency','Agence','Abonnement 1 mois','Pour les agences de surprises et les professionnels.',st.agency,['Surprises illimitées pendant '+st.days+' jours','Suivi des vues par surprise','Renouvelable chaque mois']]];
+return $('div',{class:'grid plans'},P.map(([k,n,sub,d,pr,f])=>$('div',{class:'card plan'+(k==='agency'?' feat':'')},k==='agency'?$('span',{class:'tag'},'Professionnels'):null,$('h3',null,n),$('small',null,sub),$('p',{class:'price'},pr+' $'),$('small',null,'≈ '+cdf(pr)),$('p',null,d),$('ul',null,f.map(x=>$('li',null,x))),
+pick?$('button',{class:'btn',on:{click:()=>pick(k)}},'Choisir'):$('a',{class:'btn'+(k==='agency'?'':' o'),href:'#pay'},'Choisir'))))}
+// Paiement semi-manuel : formule, opérateur, numéro à payer, puis référence de transaction (usage unique).
+function viewPay(){
+const u=me();if(!u)return go('login');const st=settings(),box=$('section',{class:'wrap'});mount(box);
+const step1=()=>box.replaceChildren($('h1',null,'Choisissez votre formule'),plansView(step2));
+function step2(plan){const usd=plan==='agency'?st.agency:st.single;let op=OPS[0],num='',ref='';const err=$('p',{role:'alert',style:'color:#b00020'});
+const info=$('div',{class:'card'});const upd=()=>info.replaceChildren($('p',null,'Envoyez ',$('strong',null,cdf(usd)+' (≈ '+usd+' $)'),' au numéro ',$('strong',null,st.nums[op]),' via '+op+'.'),$('small',null,'Puis renseignez les informations de votre transaction ci-dessous.'));upd();
+const sel=$('select',{id:'op',on:{change:e=>{op=e.target.value;upd()}}},OPS.map(o=>$('option',null,o)));
+box.replaceChildren($('h1',null,'Paiement · '+(plan==='agency'?'Agence (1 mois)':'Particulier (1 surprise)')),$('label',{for:'op'},'Opérateur'),sel,info,field('Votre numéro','tel','',v=>num=v.trim()),field('Référence de la transaction','text','',v=>ref=v.trim().toUpperCase()),err,
+$('button',{class:'btn o',on:{click:step1}},'Retour'),
+$('button',{class:'btn',on:{click:()=>{
+if(num.length<8||ref.length<6)return err.textContent='Numéro ou référence invalide.';
+const p=DB.get('pays',[]);if(p.some(x=>x.ref===ref))return err.textContent='Cette référence a déjà été utilisée.';
+p.push({id:Date.now(),phone:u.phone,plan,amount:usd,op,num,ref,status:'attente',ts:Date.now()});if(DB.set('pays',p)){toast('Paiement envoyé, en attente de validation.');go('dashboard')}}}},'Envoyer mon paiement'))}
+step1()}
+// Espace utilisateur : état de la formule et liste de ses surprises avec les vues.
+function viewDash(){
+const u=me();if(!u)return go('login');const mine=DB.get('surprises',[]).filter(s=>s.owner===u.phone),pend=DB.get('pays',[]).filter(p=>p.phone===u.phone&&p.status==='attente').length;
+mount($('section',{class:'wrap'},$('h1',null,'Mon espace'),
+$('div',{class:'card'},active(u)?'Abonnement Agence actif jusqu\'au '+fmt(u.exp):(u.credits>0?u.credits+' surprise(s) disponible(s)':'Aucune formule active')+(pend?' · paiement en attente de validation':'')),
+$('p',null,canCreate(u)?$('a',{class:'btn',href:'#create'},'Créer une surprise'):null,$('a',{class:'btn'+(canCreate(u)?' o':''),href:'#pay'},'Acheter une formule')),
+$('h2',null,'Mes surprises'),mine.length?$('table',null,mine.map(s=>$('tr',null,$('td',null,evl(s.ev,s.to)),$('td',null,s.code),$('td',null,s.views+' vues'),$('td',null,$('a',{href:'#success-'+s.code},'Voir'))))):$('p',null,'Aucune surprise pour le moment.')));
+}
+// Création en 7 étapes avec barre de progression.
+function viewCreate(){
+const u=me();if(!u)return go('login');if(!canCreate(u))return go('pay');
+const c={ev:preEv,to:'',from:'',date:'',msg:'',photos:[],portrait:'',theme:'Elegant',music:'auto'};preEv='';let st=0;
+const box=$('section',{class:'wrap'}),N=7,err=$('p',{role:'alert',style:'color:#b00020'});mount(box);
+const label=['Événement','Informations','Message','Photos','Thème','Musique','Récapitulatif'];
+const pick=(arr,key,fmtf)=>$('div',{class:'grid'},arr.map(x=>$('button',{class:'card sel'+(c[key]===x?' on':''),'aria-pressed':c[key]===x,on:{click:()=>{c[key]=x;if(key==='music'&&x!=='none'){ctx();playMusic(x==='auto'?(c.ev||'Autre'):x);setTimeout(stopMusic,4000)}else stopMusic();draw()}}},fmtf?fmtf(x):x)));
+// Validation de l'étape en cours avant de passer à la suivante.
+function check(){
+if(st===0&&!c.ev)return 'Choisissez un événement.';
+if(st===1&&(!c.to.trim()||!c.from.trim()))return 'Destinataire et expéditeur sont obligatoires.';
+if(st===2&&(c.msg.trim().length<10))return 'Écrivez un message d\'au moins 10 caractères.';return ''}
+// Dessine l'étape courante : événement, informations, message, photos, thème, musique, récapitulatif.
+function draw(){
+err.textContent='';let body;
+if(st===0)body=pick(EVENTS,'ev',e=>evl(e));
+if(st===1){const pv=$('div'),showPv=()=>pv.replaceChildren(...(c.portrait?[$('img',{class:'thumb',src:c.portrait,alt:'Aperçu de la photo'})]:[]));showPv();
+body=$('div',null,field('Destinataire','text',c.to,v=>c.to=v,{maxlength:40}),field('Expéditeur','text',c.from,v=>c.from=v,{maxlength:40}),field('Date','date',c.date,v=>c.date=v),
+$('label',{for:'pt'},'Photo de la personne célébrée (facultatif, affichée derrière la page)'),$('input',{id:'pt',type:'file',accept:'image/*',on:{change:async e=>{const f=e.target.files[0];if(!f)return;try{c.portrait=await resize(f);showPv()}catch(x){toast(String(x))}}}}),pv,
+c.portrait?$('button',{class:'btn sm o',on:{click:()=>{c.portrait='';showPv()}}},'Retirer la photo'):null)}
+if(st===2){const cnt=$('small',null,c.msg.length+'/800');body=$('div',null,$('label',{for:'msg'},'Votre message'),$('textarea',{id:'msg',rows:8,maxlength:800,on:{input:e=>{c.msg=e.target.value;cnt.textContent=c.msg.length+'/800'}}},c.msg),cnt)}
+if(st===3){const th=$('div');const showP=()=>th.replaceChildren(...c.photos.map(p=>$('img',{class:'thumb',src:p,alt:'Aperçu de la photo'})));showP();
+body=$('div',null,$('label',{for:'ph'},'Jusqu\'à 4 photos'),$('input',{id:'ph',type:'file',accept:'image/*',multiple:'',on:{change:async e=>{for(const f of e.target.files){if(c.photos.length>=4){toast('4 photos maximum.');break}try{c.photos.push(await resize(f))}catch(x){toast(String(x))}}showP()}}}),th,$('button',{class:'btn o sm',on:{click:()=>{c.photos=[];showP()}}},'Retirer les photos'))}
+if(st===4)body=pick(THEMES,'theme');
+if(st===5)body=$('div',null,pick(['auto','none','Mariage','Anniversaire','Amour','Naissance'],'music',x=>x==='auto'?'Selon l\'événement (recommandé)':x==='none'?'Aucune':x),$('small',null,'Cliquez pour écouter un aperçu.'));
+if(st===6)body=$('div',{class:'card'},[['Événement',c.ev],['Pour',c.to],['De',c.from],['Photo de la personne',c.portrait?'Oui':'Non'],['Photos',c.photos.length],['Thème',c.theme],['Musique',c.music==='auto'?'Selon l\'événement':c.music==='none'?'Aucune':c.music]].map(([a,b])=>$('p',null,$('strong',null,a+' : '),String(b))));
+const nav=$('div',null,st>0?$('button',{class:'btn o',on:{click:()=>{st--;draw()}}},'Retour'):null,
+st<N-1?$('button',{class:'btn',on:{click:()=>{const e=check();if(e){err.textContent=e;return}st++;draw()}}},'Suivant'):$('button',{class:'btn',on:{click:gen}},'Générer ma surprise'));
+box.replaceChildren($('h1',null,label[st]),$('div',{class:'bar',role:'progressbar','aria-valuenow':st+1,'aria-valuemax':N},$('i',{style:'width:'+((st+1)/N*100)+'%'})),$('div',{style:'margin:1rem 0'},body),err,nav)}
+// Enregistre la surprise ; consomme un crédit si l'utilisateur n'a pas d'abonnement Agence actif.
+function gen(){const all=DB.get('surprises',[]),code=newCode(),us=DB.get('users',[]),uu=us.find(x=>x.phone===u.phone);all.push({code,owner:u.phone,...c,msg:c.msg.trim(),ts:Date.now(),views:0});if(!DB.set('surprises',all))return;if(!active(uu)){uu.credits=Math.max(0,(uu.credits||0)-1);DB.set('users',us)}go('success-'+code)}
+draw()}
+// Redimensionne une photo à 800 px max avec un canvas (JPEG 70 %) pour économiser le stockage.
+function resize(file){return new Promise((ok,ko)=>{if(file.size>8e6)return ko('Photo trop lourde (8 Mo maximum).');const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.7))};i.onerror=()=>ko('Image illisible.');i.src=r.result};r.readAsDataURL(file)})}
+// Page de succès : code, QR Code, lien, téléchargement PNG, copie et partage.
+function viewSuccess(code){
+const u=me(),s=DB.get('surprises',[]).find(x=>x.code===code);if(!u||!s||s.owner!==u.phone)return go('dashboard');
+const url=urlOf(code),q=$('div',{style:'display:inline-block;padding:10px;background:#fff'});
+mount($('section',{class:'wrap center'},$('h1',null,'Votre surprise est prête'),$('p',null,'Code : ',$('strong',null,code)),q,$('p',null,url),
+$('a',{class:'btn',href:'#s-'+code},'Voir'),
+$('button',{class:'btn o',on:{click:()=>{const cv=q.querySelector('canvas');if(!cv)return;const a=$('a',{href:cv.toDataURL('image/png'),download:code+'.png'});a.click()}}},'Télécharger le QR (PNG)'),
+$('button',{class:'btn o',on:{click:()=>navigator.clipboard?.writeText(url).then(()=>toast('Lien copié'),()=>toast('Copie impossible'))}},'Copier le lien'),
+navigator.share?$('button',{class:'btn o',on:{click:()=>navigator.share({title:'WishQR',text:'Une surprise pour toi',url}).catch(()=>{})}},'Partager'):null));
+new QRCode(q,{text:url,width:200,height:200});
+}
+
+// Espace administrateur : onglet courant, page, recherche et filtre.
+let tab='Stats',pg=0,q='',fe='';
+// Identifiants admin (modifiables dans l'onglet Compte). Démo : vérifiés côté navigateur seulement.
+const adminCreds=()=>DB.get('adminc',{user:'admin',pw:hash('admin123')});
+// Affiche l'administration : un onglet = un bloc ci-dessous.
+function viewAdmin(){
+if(!DB.get('adm'))return go('login');
+const us=DB.get('users',[]),ss=DB.get('surprises',[]),ps=DB.get('pays',[]),st=settings();
+const T=['Stats','Paiements','Utilisateurs','Surprises','Musique','Site','Réglages','Compte'];
+const tabs=$('div',{class:'tabs'},T.map(t=>$('button',{class:'btn sm'+(t===tab?'':' o'),on:{click:()=>{tab=t;pg=0;viewAdmin()}}},t)),$('button',{class:'btn sm o',on:{click:()=>{DB.set('adm',0);go('home')}}},'Déconnexion'));
+let b;
+// Statistiques : totaux et graphique SVG des créations par jour (sans librairie).
+if(tab==='Stats'){const days={};ss.forEach(s=>{const d=new Date(s.ts).toISOString().slice(0,10);days[d]=(days[d]||0)+1});const ks=Object.keys(days).sort().slice(-14),mx=Math.max(1,...ks.map(k=>days[k]));
+const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 280 100');svg.setAttribute('role','img');svg.setAttribute('aria-label','Créations par jour');
+ks.forEach((k,i)=>{const r=document.createElementNS(NS,'rect'),h=days[k]/mx*80;r.setAttribute('x',i*20+4);r.setAttribute('y',90-h);r.setAttribute('width',14);r.setAttribute('height',h);r.setAttribute('fill','#a8895b');const t=document.createElementNS(NS,'title');t.textContent=k+' : '+days[k];r.append(t);svg.append(r)});
+const stat=[['Surprises',ss.length],['Utilisateurs',us.length],['Abonnés actifs',us.filter(active).length],['Paiements à valider',ps.filter(p=>p.status==='attente').length],['Vues',ss.reduce((a,s)=>a+(s.views||0),0)]];
+b=$('div',null,$('div',{class:'grid'},stat.map(([a,n])=>$('div',{class:'card'},$('small',null,a),$('h2',null,String(n))))),svg)}
+// Paiements : valider (ajoute un crédit ou prolonge l'abonnement) ou rejeter.
+if(tab==='Paiements')b=$('table',null,ps.map(p=>$('tr',null,$('td',null,p.phone),$('td',null,(p.plan==='single'?'Particulier':'Agence')+' · '+p.op+' '+p.num),$('td',null,p.ref),$('td',null,p.status),$('td',null,p.status==='attente'?[
+$('button',{class:'btn sm',on:{click:()=>{p.status='validé';const u=us.find(x=>x.phone===p.phone);if(u){if(p.plan==='single')u.credits=(u.credits||0)+1;else u.exp=Math.max(Date.now(),u.exp)+st.days*864e5}DB.set('users',us);DB.set('pays',ps);viewAdmin()}}},'Valider'),
+$('button',{class:'btn sm o',on:{click:()=>{p.status='rejeté';DB.set('pays',ps);viewAdmin()}}},'Rejeter')]:''))));
+// Utilisateurs : état de la formule, ajout de crédit, prolongation, retrait, suppression.
+if(tab==='Utilisateurs'){const sv=()=>{DB.set('users',us);viewAdmin()};
+b=$('table',null,us.map(u=>$('tr',null,$('td',null,u.phone),$('td',null,(active(u)?'Agence jusqu\'au '+fmt(u.exp):'Pas d\'abonnement')+' · '+(u.credits||0)+' crédit(s)'),$('td',null,
+$('button',{class:'btn sm o',on:{click:()=>{u.credits=(u.credits||0)+1;sv()}}},'+1 crédit'),
+$('button',{class:'btn sm o',on:{click:()=>{u.exp=Math.max(Date.now(),u.exp)+st.days*864e5;sv()}}},'+'+st.days+' j'),
+$('button',{class:'btn sm o',on:{click:()=>{u.exp=0;u.credits=0;sv()}}},'Retirer'),
+$('button',{class:'btn sm o',on:{click:()=>{if(confirm('Supprimer '+u.phone+' ?')){DB.set('users',us.filter(x=>x!==u));viewAdmin()}}}},'Supprimer')))))}
+// Surprises : recherche, filtre par événement, pagination, suppression avec confirmation.
+if(tab==='Surprises'){const f=ss.filter(s=>(!fe||s.ev===fe)&&(s.code+s.to+s.from).toLowerCase().includes(q.toLowerCase())),per=10,pages=Math.max(1,Math.ceil(f.length/per));pg=Math.min(pg,pages-1);
+b=$('div',null,$('input',{type:'search','aria-label':'Recherche',placeholder:'Rechercher',value:q,on:{change:e=>{q=e.target.value;pg=0;viewAdmin()}}}),
+$('select',{'aria-label':'Filtre',on:{change:e=>{fe=e.target.value;pg=0;viewAdmin()}}},$('option',{value:''},'Tous'),EVENTS.map(e=>$('option',{value:e,...(e===fe?{selected:''}:{})},e))),
+$('table',null,f.slice(pg*per,pg*per+per).map(s=>$('tr',null,$('td',null,s.code),$('td',null,s.ev),$('td',null,s.to),$('td',null,s.views+''),$('td',null,$('button',{class:'btn sm o',on:{click:()=>{if(confirm('Supprimer '+s.code+' ?')){DB.set('surprises',ss.filter(x=>x.code!==s.code));viewAdmin()}}}},'Supprimer'))))),
+$('button',{class:'btn sm o',on:{click:()=>{if(pg>0){pg--;viewAdmin()}}}},'‹'),' '+(pg+1)+'/'+pages+' ',$('button',{class:'btn sm o',on:{click:()=>{if(pg<pages-1){pg++;viewAdmin()}}}},'›'))}
+// Musique : réglage du style de chaque événement et import de fichiers audio personnels.
+if(tab==='Musique')b=$('div',null,$('p',null,'Réglez le style de chaque événement, puis cliquez sur Écouter. Les changements s\'appliquent aux surprises (musique « Selon l\'événement » et effets).'),$('div',{class:'card',style:'margin:.6rem 0'},$('h3',null,'Ma musique pour tous les événements'),audioPicker('all','Fichier audio (MP3, WAV, OGG…)')),EVENTS.map(e=>{const s=sty(e);
+const bpm=$('input',{type:'number',min:40,max:200,value:s.bpm,'aria-label':'Tempo'}),d=$('input',{type:'number',step:.1,min:.2,max:3,value:s.d,'aria-label':'Durée des notes'}),v=$('input',{type:'range',min:.03,max:.2,step:.01,value:s.v,'aria-label':'Volume'});
+const t=$('select',{'aria-label':'Timbre'},[['sine','Doux (sine)'],['triangle','Boîte à musique (triangle)']].map(([x,l])=>$('option',{value:x,...(x===s.t?{selected:''}:{})},l)));
+const bs=$('select',{'aria-label':'Basse'},[[1,'Avec basse'],[0,'Sans basse']].map(([x,l])=>$('option',{value:x,...(x===s.b?{selected:''}:{})},l)));
+const f=(l,el)=>$('div',null,$('label',null,l),el);
+const apply=()=>{const m=DB.get('music',{});m[e]={bpm:Math.min(200,Math.max(40,+bpm.value||s.bpm)),t:t.value,d:Math.min(3,Math.max(.2,+d.value||s.d)),v:+v.value,b:+bs.value};return DB.set('music',m)};
+return $('div',{class:'card',style:'margin:.6rem 0'},$('h3',null,evl(e)),audioPicker(e,'Ma musique pour cet événement (remplace la musique générée)'),$('div',{class:'grid'},f('Tempo (BPM)',bpm),f('Timbre',t),f('Durée des notes',d),f('Volume',v),f('Basse',bs)),
+$('button',{class:'btn sm o',on:{click:()=>{if(apply()){ctx();playMusic(e);setTimeout(stopMusic,6000)}}}},'Écouter'),
+$('button',{class:'btn sm',on:{click:()=>{if(apply())toast('Style enregistré')}}},'Enregistrer'),
+$('button',{class:'btn sm o',on:{click:()=>{const m=DB.get('music',{});delete m[e];DB.set('music',m);viewAdmin()}}},'Réinitialiser'))}));
+// Site : textes de l'accueil, e-mail de contact et couleur d'accent.
+if(tab==='Site'){const S=st.site;b=$('div',null,field('Titre principal','text',S.title,x=>S.title=x),field('Sous-titre','text',S.sub,x=>S.sub=x),field('Texte « Qui sommes-nous »','text',S.about,x=>S.about=x),field('E-mail de contact','email',S.email,x=>S.email=x),field('Couleur d\'accent','color',S.accent,x=>S.accent=x),
+$('button',{class:'btn',on:{click:()=>{if(DB.set('settings',st)){document.documentElement.style.setProperty('--gd',S.accent);toast('Site mis à jour')}}}},'Enregistrer'))}
+// Réglages : prix, durée de l'abonnement, taux de change et numéros mobile money.
+if(tab==='Réglages')b=$('div',null,field('Prix particulier ($)','number',st.single,v=>st.single=+v),field('Prix agence ($)','number',st.agency,v=>st.agency=+v),field('Durée de l\'abonnement agence (jours)','number',st.days,v=>st.days=+v),field('Taux (FC pour 1 $)','number',st.rate,v=>st.rate=+v),...OPS.map(o=>field('Numéro '+o,'tel',st.nums[o],v=>st.nums[o]=v.trim())),$('button',{class:'btn',on:{click:()=>{if(st.single>0&&st.agency>0&&st.rate>0&&st.days>0&&DB.set('settings',st))toast('Réglages enregistrés')}}},'Enregistrer'));
+// Compte : changer l'identifiant et le mot de passe administrateur.
+if(tab==='Compte'){const A=adminCreds();let nu=A.user,np='',cp='';b=$('div',null,$('p',null,'Modifiez l\'identifiant et le mot de passe de l\'administrateur. Vous vous connectez depuis la page de connexion habituelle.'),field('Nouvel identifiant','text',nu,v=>nu=v.trim()),field('Nouveau mot de passe (laisser vide pour garder)','password','',v=>np=v),field('Mot de passe actuel','password','',v=>cp=v),
+$('button',{class:'btn',on:{click:()=>{if(hash(cp)!==A.pw)return toast('Mot de passe actuel incorrect.');if(nu.length<3)return toast('Identifiant : 3 caractères minimum.');if(np&&np.length<6)return toast('Mot de passe : 6 caractères minimum.');if(DB.set('adminc',{user:nu,pw:np?hash(np):A.pw}))toast('Identifiants mis à jour.')}}},'Enregistrer'))}
+mount($('section',{class:'wrap'},$('h1',null,'Administration'),tabs,$('div',{style:'margin-top:1rem;overflow-x:auto'},b)));
+}
+
+// Sélecteur de fichier audio (max 15 Mo) enregistré dans IndexedDB, avec écoute et suppression.
+function audioPicker(key,label){const m=DB.get('musicmeta',{})[key];
+const inp=$('input',{type:'file',accept:'audio/*','aria-label':label,on:{change:async e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('audio/'))return toast('Choisissez un fichier audio (MP3, WAV, OGG…).');if(f.size>15*1048576)return toast('Fichier trop lourd (15 Mo maximum).');
+try{await IDB.put('music-'+key,f);const m2=DB.get('musicmeta',{});m2[key]={name:f.name,size:f.size};DB.set('musicmeta',m2);toast('Musique enregistrée.');viewAdmin()}catch(x){toast('Enregistrement impossible : espace de stockage insuffisant.')}}}});
+return $('div',{style:'margin:.5rem 0'},$('label',null,label),inp,$('small',null,m?'Fichier : '+m.name+' ('+(m.size/1048576).toFixed(1)+' Mo)':'Aucun fichier : la musique générée est utilisée.'),
+m?$('button',{class:'btn sm o',on:{click:()=>{ctx();playMusic(key);setTimeout(stopMusic,8000)}}},'Écouter'):null,
+m?$('button',{class:'btn sm o',on:{click:async()=>{try{await IDB.del('music-'+key)}catch(x){}const m2=DB.get('musicmeta',{});delete m2[key];DB.set('musicmeta',m2);viewAdmin()}}},'Retirer ma musique'):null)}
+
+// Routeur par hash : #home, #login, #dashboard, #create, #success-CODE, #s-CODE, #admin…
+function route(){
+stopMusic();stopParty();document.body.classList.remove('bare');
+const h=location.hash.slice(1)||'home',i=h.indexOf('-'),p=i<0?h:h.slice(0,i),arg=i<0?'':h.slice(i+1);
+// Table des routes : nom de la page → fonction d'affichage.
+const R={home:viewHome,login:()=>viewAuth(0),register:()=>viewAuth(1),pay:viewPay,create:viewCreate,success:()=>viewSuccess(arg),dashboard:viewDash,admin:viewAdmin,adminlogin:()=>go('login'),s:()=>viewSurprise(arg)};
+// Menu du haut selon l'état de connexion.
+const nav=document.getElementById('nav');
+nav.replaceChildren(...(me()?[$('a',{href:'#dashboard'},'Mon espace'),$('a',{href:'#create'},'Créer'),$('a',{href:'#',on:{click:()=>{DB.set('me','');DB.set('adm',0)}}},'Quitter')]:[$('a',{href:'#login'},'Connexion'),$('a',{href:'#register'},'Inscription')]));
+const S=settings();document.documentElement.style.setProperty('--gd',S.site.accent);document.getElementById('ft').textContent='© WishQR — démo locale · '+S.site.email;
+if(DB.get('adm'))nav.append($('a',{href:'#admin'},'Administration'));
+(R[p]||viewHome)();
+}
+// Réagit au changement de page et à l'ombre de l'en-tête au scroll, puis affiche la page de départ.
+addEventListener('hashchange',route);
+addEventListener('scroll',()=>document.getElementById('hd').classList.toggle('sh',scrollY>10));
+route();
+
+</script></body></html>
